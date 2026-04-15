@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gastos</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafafa;
+    --text: #111;
+    --muted: #aaa;
+    --line: #e8e8e8;
+    --red: #e05c3a;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 48px 20px 80px;
+  }
+
+  .wrap { max-width: 480px; margin: 0 auto; }
+
+  /* ── Nav ── */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+  }
+  .nav button {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 4px 8px;
+    line-height: 1;
+  }
+  .nav button:hover { color: var(--text); }
+  .nav-month {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .nav-year {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+    margin-left: 6px;
+  }
+
+  /* ── Total ── */
+  .total-block { margin-bottom: 40px; }
+  .total-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-bottom: 6px;
+  }
+  .total-value {
+    font-size: 36px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  /* ── Add row ── */
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 40px;
+  }
+  .add-row input,
+  .add-row select {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .add-row input:focus,
+  .add-row select:focus { border-color: #bbb; }
+  .add-row input[name="desc"] { flex: 2; min-width: 0; }
+  .add-row input[name="val"]  { width: 80px; }
+  .add-row select             { width: 130px; color: var(--muted); }
+  .add-row button {
+    font-family: 'Inter', sans-serif;
+    font-size: 20px;
+    font-weight: 300;
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    width: 40px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+    line-height: 1;
+  }
+  .add-row button:hover { opacity: 0.75; }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: var(--line);
+    margin-bottom: 20px;
+  }
+
+  /* ── Filter chips ── */
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .chip {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all 0.12s;
+    font-family: 'Inter', sans-serif;
+  }
+  .chip:hover  { color: var(--text); border-color: #bbb; }
+  .chip.active { color: var(--text); border-color: var(--text); background: #fff; font-weight: 500; }
+
+  /* ── List ── */
+  .list { display: flex; flex-direction: column; }
+
+  .item {
+    display: flex;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .item-left  { flex: 1; min-width: 0; }
+  .item-desc  { font-size: 14px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-meta  { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 300; }
+  .item-value { font-size: 14px; font-weight: 500; color: var(--red); flex-shrink: 0; }
+  .item-del {
+    background: none;
+    border: none;
+    color: var(--line);
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 0 0 8px;
+    flex-shrink: 0;
+    transition: color 0.12s;
+  }
+  .item-del:hover { color: var(--muted); }
+
+  /* ── Clear button ── */
+  .clear-btn {
+    position: fixed;
+    bottom: 28px;
+    right: 24px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .clear-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── Confirm overlay ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.25);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .overlay.show { display: flex; }
+  .confirm-box {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px 28px 20px;
+    width: 300px;
+    text-align: center;
+  }
+  .confirm-box p {
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 6px;
+  }
+  .confirm-box small {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 24px;
+  }
+  .confirm-actions { display: flex; gap: 8px; }
+  .confirm-actions button {
+    flex: 1;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-cancel { background: var(--line); color: var(--text); }
+  .btn-confirm { background: var(--red); color: #fff; }
+  .btn-cancel:hover, .btn-confirm:hover { opacity: 0.8; }
+
+  .empty {
+    padding: 48px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  ::placeholder { color: #ccc; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="nav">
+    <button onclick="changeMonth(-1)">‹</button>
+    <div>
+      <span class="nav-month" id="lbl-month"></span>
+      <span class="nav-year"  id="lbl-year"></span>
+    </div>
+    <button onclick="changeMonth(1)">›</button>
+  </div>
+
+  <div class="total-block">
+    <div class="total-label">total gasto</div>
+    <div class="total-value" id="lbl-total">R$ 0,00</div>
+  </div>
+
+  <div class="add-row">
+    <input name="desc" id="i-desc" type="text" placeholder="Descrição" autocomplete="off">
+    <input name="val"  id="i-val"  type="number" placeholder="0,00" min="0" step="0.01">
+    <select id="i-cat">
+      <option value="Alimentação">Alimentação</option>
+      <option value="Transporte">Transporte</option>
+      <option value="Moradia">Moradia</option>
+      <option value="Saúde">Saúde</option>
+      <option value="Lazer">Lazer</option>
+      <option value="Roupas">Roupas</option>
+      <option value="Outros">Outros</option>
+    </select>
+    <button onclick="add()">+</button>
+  </div>
+
+  <div class="divider"></div>
+  <div class="chips" id="chips"></div>
+  <div class="list"  id="list"></div>
+
+</div>
+
+<button class="clear-btn" onclick="askClear()">Limpar tudo</button>
+
+<div class="overlay" id="overlay">
+  <div class="confirm-box">
+    <p>Apagar todos os gastos?</p>
+    <small>Essa ação não pode ser desfeita.</small>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="closeOverlay()">Cancelar</button>
+      <button class="btn-confirm" id="btn-confirm" onclick="confirmStep()">Apagar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                  'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+  let now = new Date();
+  let cm = now.getMonth(), cy = now.getFullYear();
+  let filter = 'Todos';
+  let data = JSON.parse(localStorage.getItem('gst2') || '[]');
+
+  const save = () => localStorage.setItem('gst2', JSON.stringify(data));
+  const fmt  = v => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  function changeMonth(d) {
+    cm += d;
+    if (cm < 0)  { cm = 11; cy--; }
+    if (cm > 11) { cm = 0;  cy++; }
+    filter = 'Todos';
+    render();
+  }
+
+  function add() {
+    const desc = document.getElementById('i-desc').value.trim();
+    const val  = parseFloat(document.getElementById('i-val').value);
+    const cat  = document.getElementById('i-cat').value;
+    if (!desc || isNaN(val) || val <= 0) return;
+    data.push({ id: Date.now(), desc, val, cat, m: cm, y: cy, d: new Date().getDate() });
+    save();
+    document.getElementById('i-desc').value = '';
+    document.getElementById('i-val').value  = '';
+    render();
+  }
+
+  function del(id) {
+    data = data.filter(e => e.id !== id);
+    save(); render();
+  }
+
+  function render() {
+    document.getElementById('lbl-month').textContent = MONTHS[cm];
+    document.getElementById('lbl-year').textContent  = cy;
+
+    const monthly  = data.filter(e => e.m === cm && e.y === cy);
+    const cats     = ['Todos', ...new Set(monthly.map(e => e.cat))];
+    const filtered = filter === 'Todos' ? monthly : monthly.filter(e => e.cat === filter);
+    const total    = filtered.reduce((s, e) => s + e.val, 0);
+
+    document.getElementById('lbl-total').textContent = fmt(total);
+
+    document.getElementById('chips').innerHTML = cats.map(c =>
+      `<button class="chip ${c === filter ? 'active' : ''}" onclick="setFilter('${c}')">${c}</button>`
+    ).join('');
+
+    const el = document.getElementById('list');
+    if (!filtered.length) {
+      el.innerHTML = `<div class="empty">Nenhum gasto em ${MONTHS[cm].toLowerCase()}</div>`;
+      return;
+    }
+    el.innerHTML = filtered.slice().reverse().map(e => `
+      <div class="item">
+        <div class="item-left">
+          <div class="item-desc">${e.desc}</div>
+          <div class="item-meta">${e.cat} · dia ${e.d}</div>
+        </div>
+        <div class="item-value">${fmt(e.val)}</div>
+        <button class="item-del" onclick="del(${e.id})">×</button>
+      </div>`).join('');
+  }
+
+  function setFilter(c) { filter = c; render(); }
+
+  let clearStep = 0;
+  function askClear() {
+    clearStep = 0;
+    document.getElementById('btn-confirm').textContent = 'Apagar';
+    document.getElementById('btn-confirm').style.opacity = '1';
+    document.getElementById('overlay').classList.add('show');
+  }
+  function closeOverlay() {
+    document.getElementById('overlay').classList.remove('show');
+    clearStep = 0;
+  }
+  function confirmStep() {
+    if (clearStep === 0) {
+      clearStep = 1;
+      const btn = document.getElementById('btn-confirm');
+      btn.textContent = 'Sim, tenho certeza';
+      btn.style.background = '#b03020';
+    } else {
+      data = [];
+      save();
+      render();
+      closeOverlay();
+    }
+  }
+  document.getElementById('overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeOverlay();
+  });
+
+  document.getElementById('i-desc').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  document.getElementById('i-val').addEventListener('keydown',  e => { if (e.key === 'Enter') add(); });
+
+  render();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+</body>
+</html>
